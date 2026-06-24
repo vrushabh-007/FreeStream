@@ -1,0 +1,90 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String             @id @default(uuid())
+  email         String             @unique
+  password      String
+  username      String
+  avatarUrl     String?
+  role          String             @default("USER") // USER, ADMIN
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  profiles      Profile[]
+  watchHistory  WatchHistory[]
+  watchlist     Watchlist[]
+  pluginConfigs UserPluginConfig[]
+}
+
+model Profile {
+  id       String  @id @default(uuid())
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  avatar   String?
+  settings String  @default("{}") // JSON string for layout/player preferences
+}
+
+model WatchHistory {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaType     String   // movie, series, anime, live
+  mediaId       String   // unique identifier (e.g. tt1234567, or addon-specific ID)
+  title         String
+  poster        String?
+  progress      Float    // progress in seconds
+  duration      Float    // total duration in seconds
+  episodeId     String?  // episode identifier (e.g. tt1234567:1:1, or custom)
+  season        Int?
+  episode       Int?
+  streamUrl     String?
+  pluginId      String?
+  lastWatchedAt DateTime @default(now()) @updatedAt
+
+  @@unique([userId, mediaType, mediaId, episodeId])
+}
+
+model Watchlist {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaType String   // movie, series, anime
+  mediaId   String
+  title     String
+  poster    String?
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, mediaType, mediaId])
+}
+
+model Plugin {
+  id            String             @id // manifest id, e.g. "org.freestream.example"
+  name          String
+  version       String
+  description   String?
+  manifestUrl   String             @unique
+  status        String             @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  userConfigs   UserPluginConfig[]
+}
+
+model UserPluginConfig {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pluginId  String
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  config    String   @default("{}") // custom config JSON
+  installed Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, pluginId])
+}
