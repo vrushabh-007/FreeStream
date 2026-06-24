@@ -111,3 +111,4 @@ This starts:
 3. `freestream-cache` on port `6379` (Redis).
 
 You can run `npx prisma db push` inside the `web` container or configure migrations to run on start.
+# FreeStream
